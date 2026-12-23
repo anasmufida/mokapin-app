@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mokapin_app/export_hook.dart';
-import 'package:mokapin_app/main.dart';
+import 'package:mokapin_app/core/site_config.dart';
+import 'package:mokapin_app/features/editor/editor_page.dart';
+import 'package:mokapin_app/features/editor/theme_hook.dart';
+import 'package:mokapin_app/features/editor/widgets/load_error_view.dart';
+import 'package:mokapin_app/features/export/export_hook.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 void main() {
@@ -13,7 +17,7 @@ void main() {
   });
 
   Future<void> pumpPage(WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: MokapinPage()));
+    await tester.pumpWidget(const MaterialApp(home: EditorPage()));
     await tester.pump();
   }
 
@@ -22,7 +26,10 @@ void main() {
 
     expect(platform.controller.uri, Uri.parse('https://app.mokapin.com/'));
     expect(platform.controller.jsMode, JavaScriptMode.unrestricted);
-    expect(platform.controller.channel?.name, 'ExportChannel');
+    expect(platform.controller.channels.keys, [
+      'ExportChannel',
+      'ThemeChannel',
+    ]);
   });
 
   testWidgets('progress bar hilang setelah halaman selesai dimuat', (
@@ -45,13 +52,38 @@ void main() {
     platform.delegate.onPageFinished!('https://app.mokapin.com/');
     await tester.pump();
 
-    expect(platform.controller.scripts, [exportHook]);
+    expect(platform.controller.scripts, [exportHook, themeHook]);
+  });
+
+  testWidgets('warna ikon sistem mengikuti latar', (tester) async {
+    await pumpPage(tester);
+    Brightness? iconBrightness() => tester
+        .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+          find.byType(AnnotatedRegion<SystemUiOverlayStyle>).first,
+        )
+        .value
+        .statusBarIconBrightness;
+    expect(iconBrightness(), Brightness.light);
+
+    platform.controller.sendMessage('light', channel: 'ThemeChannel');
+    await tester.pump();
+    expect(iconBrightness(), Brightness.light);
+
+    platform.delegate.onProgress!(100);
+    await tester.pump();
+    expect(iconBrightness(), Brightness.dark);
+
+    platform.controller.sendMessage('dark', channel: 'ThemeChannel');
+    platform.delegate.onWebResourceError!(webError(-2));
+    await tester.pump();
+    expect(iconBrightness(), Brightness.dark);
   });
 
   testWidgets('menampilkan pesan saat export gagal', (tester) async {
     await pumpPage(tester);
 
     platform.controller.sendMessage('{"error":"rusak"}');
+    await tester.pump();
     await tester.pump();
 
     expect(find.text('Export gagal: rusak'), findsOneWidget);
@@ -64,6 +96,7 @@ void main() {
       '{"name":"a.mp4","mime":"video/mp4","data":""}',
     );
     await tester.pump();
+    await tester.pump();
 
     expect(find.text('Export video belum didukung'), findsOneWidget);
   });
@@ -75,6 +108,7 @@ void main() {
       '{"name":"a.zip","mime":"application/zip"}',
     );
     await tester.pump();
+    await tester.pump();
 
     expect(find.text('Jenis file ini belum didukung'), findsOneWidget);
   });
@@ -83,6 +117,7 @@ void main() {
     await pumpPage(tester);
 
     platform.controller.sendMessage('bukan json');
+    await tester.pump();
     await tester.pump();
 
     expect(find.textContaining('Gagal menyimpan'), findsOneWidget);
@@ -175,12 +210,12 @@ class FakeWebViewController extends PlatformWebViewController {
   FakeWebViewController(super.params) : super.implementation();
 
   JavaScriptMode? jsMode;
-  JavaScriptChannelParams? channel;
+  final channels = <String, JavaScriptChannelParams>{};
   Uri? uri;
   final scripts = <String>[];
 
-  void sendMessage(String message) =>
-      channel!.onMessageReceived(JavaScriptMessage(message: message));
+  void sendMessage(String message, {String channel = 'ExportChannel'}) =>
+      channels[channel]!.onMessageReceived(JavaScriptMessage(message: message));
 
   @override
   Future<void> setJavaScriptMode(JavaScriptMode javaScriptMode) async =>
@@ -188,7 +223,7 @@ class FakeWebViewController extends PlatformWebViewController {
 
   @override
   Future<void> addJavaScriptChannel(JavaScriptChannelParams params) async =>
-      channel = params;
+      channels[params.name] = params;
 
   @override
   Future<void> setPlatformNavigationDelegate(

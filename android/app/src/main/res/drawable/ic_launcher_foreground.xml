@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.01724479"
+        android:scaleY="0.01724479"
+        android:translateX="30.0000"
+        android:translateY="33.5477">
+        <path
+            android:fillColor="@color/brand"
+            android:pathData="M837.128 198.618C837.128 164.516 812.474 135.412 778.836 129.806L81.2292 13.5382C38.7079 6.45131 0 39.2418 0 82.3497V2149.99C0 2193.1 38.7079 2225.89 81.2292 2218.8L778.836 2102.54C812.474 2096.93 837.128 2067.83 837.128 2033.72V198.618Z" />
+        <path
+            android:fillColor="@color/brand"
+            android:pathData="M1806.8 338.139C1806.8 304.037 1782.15 274.934 1748.51 269.327L1050.9 153.06C1008.38 145.973 969.673 178.763 969.673 221.871V2289.51C969.673 2332.62 1008.38 2365.41 1050.9 2358.32L1748.51 2242.06C1782.15 2236.45 1806.8 2207.35 1806.8 2173.25V338.139Z" />
+        <path
+            android:fillColor="@color/brand"
+            android:pathData="M2783.45 477.66C2783.45 443.558 2758.8 414.455 2725.16 408.849L2027.55 292.581C1985.03 285.494 1946.32 318.285 1946.32 361.392V1257.06C1946.32 1300.16 1985.03 1332.95 2027.55 1325.87L2725.16 1209.6C2758.8 1203.99 2783.45 1174.89 2783.45 1140.79V477.66Z" />
+        <path
+            android:fillColor="@color/brand"
+            android:pathData="M1946.32 1813.77A418.564 418.564 0 1 1 2783.45 1813.77A418.564 418.564 0 1 1 1946.32 1813.77Z" />
+    </group>
+</vector>

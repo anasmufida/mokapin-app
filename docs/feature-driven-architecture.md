@@ -1,6 +1,6 @@
 # Arsitektur Feature-Driven
 
-Referensi struktur kode untuk Mokapin App. Dokumen ini menjelaskan struktur tujuan. Saat dokumen ditulis, kode masih berada di `lib/main.dart` dan `lib/export_hook.dart`.
+Referensi struktur kode untuk Mokapin App. Kode di `lib/` dan `test/` sudah mengikuti struktur ini.
 
 ## Inti
 
@@ -14,19 +14,19 @@ lib/
 ├── app/
 │   └── app.dart                   # MaterialApp, tema, halaman awal
 ├── core/
+│   ├── brand_colors.dart          # warna merek
 │   └── site_config.dart           # homeUrl, isAllowedUrl
 └── features/
     ├── editor/                    # menampilkan situs Mokapin
-    │   ├── editor.dart            # API publik
     │   ├── editor_page.dart
+    │   ├── theme_hook.dart
     │   └── widgets/
+    │       ├── launch_view.dart
     │       └── load_error_view.dart
     ├── export/                    # menyimpan hasil ke galeri
-    │   ├── export.dart            # API publik
     │   ├── export_hook.dart
     │   └── export_service.dart
     └── upload/                    # memilih gambar atau video
-        ├── upload.dart            # API publik
         └── media_picker.dart
 
 test/
@@ -50,7 +50,7 @@ main → app → editor → export
 semua folder boleh memakai core
 ```
 
-1. **Impor fitur lain hanya lewat file API publiknya**, misalnya `export/export.dart`. File lain di folder itu dianggap privat.
+1. **Impor langsung file yang dibutuhkan**, misalnya `export/export_service.dart`. Jangan membuat file yang isinya hanya `export`. Isi folder `widgets/` hanya dipakai oleh fiturnya sendiri.
 2. **Arah impor antarfitur hanya satu.** `editor` boleh memakai `export`, tetapi `export` tidak boleh memakai `editor`.
 3. **`core` tidak boleh mengimpor `features` atau `app`.**
 4. **Fitur pendukung tidak menampilkan UI milik fitur lain.** `ExportService` mengembalikan teks, lalu `EditorPage` yang menampilkan snackbar.
@@ -58,14 +58,6 @@ semua folder boleh memakai core
 Dart tidak menegakkan aturan ini secara otomatis, jadi periksa impor saat code review.
 
 ## Contoh
-
-### API publik fitur
-
-```dart
-// lib/features/export/export.dart
-export 'export_hook.dart';
-export 'export_service.dart';
-```
 
 ### Logika fitur, tanpa widget
 
@@ -112,8 +104,9 @@ class ExportService {
 ```dart
 // lib/features/editor/editor_page.dart (potongan)
 import '../../core/site_config.dart';
-import '../export/export.dart';
-import '../upload/upload.dart';
+import '../export/export_hook.dart';
+import '../export/export_service.dart';
+import '../upload/media_picker.dart';
 import 'widgets/load_error_view.dart';
 
 class _EditorPageState extends State<EditorPage> {
@@ -175,20 +168,3 @@ Mokapin App saat ini belum membutuhkan `domain/`, state management, maupun depen
 - Semua identifier memakai bahasa Inggris. Teks untuk pengguna memakai bahasa Indonesia.
 - Nama folder fitur berupa kemampuan (`export`), bukan nama halaman atau teknologi (`webview`).
 - Impor relatif di dalam `lib/`, impor `package:mokapin_app/...` di `test/`.
-
-## Pemindahan dari kode sekarang
-
-| Sekarang | Tujuan |
-|---|---|
-| `homeUrl`, `isAllowedUrl` | `core/site_config.dart` |
-| `MaterialApp` di `main()` | `app/app.dart` |
-| `MokapinPage` | `features/editor/editor_page.dart`, menjadi `EditorPage` |
-| `LoadErrorView` | `features/editor/widgets/load_error_view.dart` |
-| `onExport` | `features/export/export_service.dart` |
-| `export_hook.dart` | `features/export/export_hook.dart` |
-| `pickFiles` | `features/upload/media_picker.dart` |
-| `test/widget_test.dart` | `test/features/editor/editor_page_test.dart` |
-
-Kerjakan satu fitur per langkah, lalu jalankan `flutter analyze` dan `flutter test` sebelum lanjut.
-
-**Catatan test:** setelah `onExport` memanggil `ExportService`, snackbar muncul satu frame lebih lambat. Empat test yang mengirim pesan export perlu satu `await tester.pump()` tambahan.
