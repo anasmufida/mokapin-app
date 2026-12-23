@@ -1,0 +1,27 @@
+name: mokapin_app
+description: "A new Flutter project."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  gal: ^3.0.2
+  image_picker: ^1.2.4
+  webview_flutter: ^4.14.1
+  webview_flutter_android: ^4.14.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+  webview_flutter_platform_interface: ^2.15.1
+
+flutter:
+  uses-material-design: true
