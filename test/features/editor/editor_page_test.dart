@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mokapin_app/core/site_config.dart';
+import 'package:mokapin_app/features/editor/boot_hook.dart';
 import 'package:mokapin_app/features/editor/editor_page.dart';
 import 'package:mokapin_app/features/editor/theme_hook.dart';
+import 'package:mokapin_app/features/editor/widgets/launch_view.dart';
 import 'package:mokapin_app/features/editor/widgets/load_error_view.dart';
 import 'package:mokapin_app/features/export/export_hook.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
@@ -29,19 +31,28 @@ void main() {
     expect(platform.controller.channels.keys, [
       'ExportChannel',
       'ThemeChannel',
+      'BootChannel',
     ]);
   });
 
-  testWidgets('progress bar hilang setelah halaman selesai dimuat', (
-    tester,
-  ) async {
+  testWidgets('layar loading bertahan sampai situs siap', (tester) async {
     await pumpPage(tester);
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    double? progress() => tester
+        .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+        .value;
+    expect(progress(), 0);
 
     platform.delegate.onProgress!(100);
     await tester.pump();
+    expect(progress(), 0.5);
 
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    platform.controller.sendMessage('60', channel: 'BootChannel');
+    await tester.pump();
+    expect(progress(), 0.8);
+
+    platform.controller.sendMessage(bootReady, channel: 'BootChannel');
+    await tester.pumpAndSettle();
+    expect(find.byType(LaunchView), findsNothing);
   });
 
   testWidgets('memasang hook export saat halaman selesai dimuat', (
@@ -52,7 +63,7 @@ void main() {
     platform.delegate.onPageFinished!('https://app.mokapin.com/');
     await tester.pump();
 
-    expect(platform.controller.scripts, [exportHook, themeHook]);
+    expect(platform.controller.scripts, [exportHook, themeHook, bootHook]);
   });
 
   testWidgets('warna ikon sistem mengikuti latar', (tester) async {
@@ -69,7 +80,7 @@ void main() {
     await tester.pump();
     expect(iconBrightness(), Brightness.light);
 
-    platform.delegate.onProgress!(100);
+    platform.controller.sendMessage(bootReady, channel: 'BootChannel');
     await tester.pump();
     expect(iconBrightness(), Brightness.dark);
 
@@ -131,9 +142,14 @@ void main() {
     await tester.pump();
     expect(find.byType(LoadErrorView), findsOneWidget);
 
+    platform.delegate.onPageFinished!('https://app.mokapin.com/');
+    expect(platform.controller.scripts, isEmpty);
+
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Coba lagi'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.byType(LoadErrorView), findsNothing);
+    expect(find.byType(LaunchView), findsOneWidget);
     expect(platform.controller.uri, homeUrl);
   });
 

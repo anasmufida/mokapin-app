@@ -5,7 +5,7 @@ import '../../../core/brand_colors.dart';
 class LaunchView extends StatefulWidget {
   const LaunchView({super.key, required this.progress});
 
-  final int progress;
+  final double progress;
 
   @override
   State<LaunchView> createState() => _LaunchViewState();
@@ -39,7 +39,7 @@ class _LaunchViewState extends State<LaunchView> {
               child: SizedBox(
                 width: 96,
                 child: LinearProgressIndicator(
-                  value: widget.progress / 100,
+                  value: widget.progress,
                   minHeight: 3,
                   color: BrandColors.primary,
                   backgroundColor: Colors.white12,

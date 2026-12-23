@@ -18,6 +18,7 @@ lib/
 │   └── site_config.dart           # homeUrl, isAllowedUrl
 └── features/
     ├── editor/                    # menampilkan situs Mokapin
+    │   ├── boot_hook.dart
     │   ├── editor_page.dart
     │   ├── theme_hook.dart
     │   └── widgets/

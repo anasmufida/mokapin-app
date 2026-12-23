@@ -7,6 +7,7 @@ import '../../core/site_config.dart';
 import '../export/export_hook.dart';
 import '../export/export_service.dart';
 import '../upload/media_picker.dart';
+import 'boot_hook.dart';
 import 'theme_hook.dart';
 import 'widgets/launch_view.dart';
 import 'widgets/load_error_view.dart';
@@ -22,7 +23,9 @@ class _EditorPageState extends State<EditorPage> {
   final controller = WebViewController();
   final exportService = ExportService();
   final mediaPicker = MediaPicker();
-  int progress = 0;
+  int pageProgress = 0;
+  int bootProgress = 0;
+  bool isReady = false;
   bool hasLoadError = false;
   bool isDarkTheme = true;
 
@@ -43,14 +46,20 @@ class _EditorPageState extends State<EditorPage> {
       'ThemeChannel',
       onMessageReceived: (m) => onThemeChanged(m.message),
     );
+    await controller.addJavaScriptChannel(
+      'BootChannel',
+      onMessageReceived: (m) => onBootChanged(m.message),
+    );
     await controller.setNavigationDelegate(
       NavigationDelegate(
         onProgress: (p) {
-          if (mounted) setState(() => progress = p);
+          if (mounted) setState(() => pageProgress = p);
         },
         onPageFinished: (_) {
+          if (hasLoadError) return;
           controller.runJavaScript(exportHook);
           controller.runJavaScript(themeHook);
+          controller.runJavaScript(bootHook);
         },
         onNavigationRequest: (r) => !r.isMainFrame || isAllowedUrl(r.url)
             ? NavigationDecision.navigate
@@ -77,7 +86,9 @@ class _EditorPageState extends State<EditorPage> {
   Future<void> retry() async {
     setState(() {
       hasLoadError = false;
-      progress = 0;
+      pageProgress = 0;
+      bootProgress = 0;
+      isReady = false;
     });
     await controller.loadRequest(homeUrl);
   }
@@ -98,6 +109,17 @@ class _EditorPageState extends State<EditorPage> {
     if (mounted) setState(() => isDarkTheme = theme != 'light');
   }
 
+  void onBootChanged(String value) {
+    if (!mounted) return;
+    setState(() {
+      if (value == bootReady) {
+        isReady = true;
+      } else {
+        bootProgress = int.tryParse(value) ?? bootProgress;
+      }
+    });
+  }
+
   void info(String text) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -105,8 +127,7 @@ class _EditorPageState extends State<EditorPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isLoading = progress < 100;
-    final hasDarkBackground = (isDarkTheme || isLoading) && !hasLoadError;
+    final hasDarkBackground = (isDarkTheme || !isReady) && !hasLoadError;
     final iconBrightness = hasDarkBackground
         ? Brightness.light
         : Brightness.dark;
@@ -136,10 +157,14 @@ class _EditorPageState extends State<EditorPage> {
           body: Stack(
             children: [
               WebViewWidget(controller: controller),
-              if (hasLoadError)
-                LoadErrorView(onRetry: retry)
-              else if (isLoading)
-                LaunchView(progress: progress),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: hasLoadError
+                    ? LoadErrorView(onRetry: retry)
+                    : isReady
+                    ? null
+                    : LaunchView(progress: (pageProgress + bootProgress) / 200),
+              ),
             ],
           ),
         ),
