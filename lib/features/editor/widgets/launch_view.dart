@@ -15,7 +15,6 @@ class _LaunchViewState extends State<LaunchView> {
   static const mark = AssetImage('assets/images/mokapin_mark.png');
   bool isPrecached = false;
 
-  // Keeps the native splash visible until the logo is ready to paint.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
